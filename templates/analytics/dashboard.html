@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — {{ department.name }} / {{ category.name }}{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block page_sub %}{{ department.name }} / {{ category.name }}{% endblock %}
+
+{% block content %}
+
+<div class="kpi-row" id="kpi-row">
+    <div class="kpi">
+        <div class="kpi-label">Total Opening</div>
+        <div class="kpi-value" id="opening-total">—</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Births</div>
+        <div class="kpi-value" id="births-total">—</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Deaths</div>
+        <div class="kpi-value" id="deaths-total">—</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Bought</div>
+        <div class="kpi-value" id="bought-total">—</div>
+    </div>
+</div>
+
+<div class="period-toggle">
+    <span class="period-label">Period:</span>
+    <button id="period-yearly" class="period-btn active" data-period="yearly">Yearly</button>
+    <button id="period-quarterly" class="period-btn" data-period="quarterly">Quarterly</button>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <div class="panel-head">
+            <h2>Total cattle over time</h2>
+            <span class="meta" id="period-meta">Sum of opening quantities by year</span>
+        </div>
+        <canvas id="overTimeChart" height="230"></canvas>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <h2>Cattle by ranch</h2>
+            <span class="meta">All ranches, current year</span>
+        </div>
+        <canvas id="ranchChart" height="230"></canvas>
+    </div>
+</div>
+
+<div class="grid halves">
+    <div class="panel">
+        <div class="panel-head">
+            <h2>Category breakdown</h2>
+            <span class="meta">Opening quantities by category</span>
+        </div>
+        <canvas id="categoryChart" height="200"></canvas>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <h2>Movement summary</h2>
+            <span class="meta">Births, deaths, bought, sold</span>
+        </div>
+        <canvas id="movementChart" height="200"></canvas>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.color = '#9CA89A';
+Chart.defaults.font.family = "Inter";
+Chart.defaults.font.size = 12;
+const GOLD = '#D9A441';
+const departmentSlug = '{{ department.slug }}';
+const categorySlug = '{{ category.slug }}';
+let currentPeriod = 'yearly';
+
+// ── Chart helpers ──────────────────────────────────────────────────────────
+
+function destroyChart(name) {
+    const inst = window['chart_' + name];
+    if (inst) { inst.destroy(); window['chart_' + name] = null; }
+}
+
+function apiUrl(path, year, extra) {
+    let url = '/analytics/' + path + '/' + departmentSlug + '/' + categorySlug + '/';
+    const params = new URLSearchParams();
+    if (year) params.set('year', year);
+    if (extra) Object.entries(extra).forEach(([k, v]) => params.set(k, v));
+    const qs = params.toString();
+    return qs ? url + '?' + qs : url;
+}
+
+function setMeta(canvasId, text) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const panel = canvas.closest('.panel');
+    const meta = panel ? panel.querySelector('.panel-head .meta') : null;
+    if (meta) meta.textContent = text;
+}
+
+function extractLatestYear(labels) {
+    if (!labels || labels.length === 0) return null;
+    const last = labels[labels.length - 1];
+    if (last && last.includes('-')) return last;
+    return null;
+}
+
+// ── Chart renderers ────────────────────────────────────────────────────────
+
+function renderOverTime(period) {
+    return fetch(apiUrl('livestock-over-time', null, { period }))
+        .then(r => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+            return r.json();
+        })
+        .then(data => {
+            destroyChart('overTimeChart');
+            const ctx = document.getElementById('overTimeChart').getContext('2d');
+            window.chart_overTimeChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Total cattle',
+                        data: data.values,
+                        borderColor: GOLD,
+                        backgroundColor: 'rgba(217,164,65,0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, border: { color: 'rgba(237,230,214,0.12)' } },
+                        y: { grid: { color: 'rgba(237,230,214,0.06)' }, border: { display: false } }
+                    }
+                }
+            });
+            document.getElementById('period-meta').textContent =
+                period === 'quarterly'
+                    ? 'Sum of opening quantities by quarter (approx.)'
+                    : 'Sum of opening quantities by year';
+            return data;
+        });
+}
+
+function renderByRanch(year) {
+    console.log('[chart] renderByRanch:', year);
+    return fetch(apiUrl('livestock-by-ranch', year))
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            console.log('[chart] ranch data:', data);
+            destroyChart('ranchChart');
+            const ctx = document.getElementById('ranchChart').getContext('2d');
+            window.chart_ranchChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Total cattle',
+                        data: data.values,
+                        borderColor: GOLD,
+                        backgroundColor: 'rgba(217,164,65,0.8)',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, border: { color: 'rgba(237,230,214,0.12)' } },
+                        y: { grid: { color: 'rgba(237,230,214,0.06)' }, border: { display: false } }
+                    }
+                }
+            });
+            setMeta('ranchChart', 'All ranches' + (year ? ', ' + year : ''));
+        })
+        .catch(err => console.error('[chart] renderByRanch error:', err));
+}
+
+function renderCategoryBreakdown(year) {
+    console.log('[chart] renderCategoryBreakdown:', year);
+    return fetch(apiUrl('category-breakdown', year))
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            console.log('[chart] category data:', data);
+            destroyChart('categoryChart');
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            window.chart_categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.values,
+                        backgroundColor: [
+                            '#D9A441', '#6E93A1', '#B5613C', '#9CA89A', '#26332B',
+                            '#8F9F85', '#C49A3D', '#5A7A8A', '#A0503C', '#B0B8A0',
+                            '#D4B04A', '#4A6A7A', '#C07050', '#7A8A70', '#E0C060'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'right', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } } },
+                    cutout: '65%'
+                }
+            });
+            setMeta('categoryChart', 'By category' + (year ? ', ' + year : ''));
+        })
+        .catch(err => {
+            console.error('[chart] renderCategoryBreakdown error:', err);
+            const canvas = document.getElementById('categoryChart');
+            const panel = canvas ? canvas.closest('.panel') : null;
+            const meta = panel ? panel.querySelector('.panel-head .meta') : null;
+            if (meta) meta.textContent = 'Error loading chart';
+        });
+}
+
+function renderMovementSummary(year) {
+    console.log('[chart] renderMovementSummary:', year);
+    return fetch(apiUrl('movement-summary', year))
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            console.log('[chart] movement data:', data);
+            document.getElementById('births-total').textContent = (data.births || 0).toLocaleString();
+            document.getElementById('deaths-total').textContent = (data.deaths || 0).toLocaleString();
+            document.getElementById('bought-total').textContent = (data.bought || 0).toLocaleString();
+
+            destroyChart('movementChart');
+            const ctx = document.getElementById('movementChart').getContext('2d');
+            window.chart_movementChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Births', 'Deaths', 'Bought', 'Sold'],
+                    datasets: [{
+                        data: [
+                            data.births || 0,
+                            data.deaths || 0,
+                            data.bought || 0,
+                            data.sold || 0
+                        ],
+                        backgroundColor: ['#D9A441', '#B5613C', '#6E93A1', '#9CA89A'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, border: { color: 'rgba(237,230,214,0.12)' } },
+                        y: { grid: { color: 'rgba(237,230,214,0.06)' }, border: { display: false } }
+                    }
+                }
+            });
+            setMeta('movementChart', 'Movement' + (year ? ', ' + year : ''));
+        })
+        .catch(err => {
+            console.error('[chart] renderMovementSummary error:', err);
+            const canvas = document.getElementById('movementChart');
+            const panel = canvas ? canvas.closest('.panel') : null;
+            const meta = panel ? panel.querySelector('.panel-head .meta') : null;
+            if (meta) meta.textContent = 'Error loading chart';
+        });
+}
+
+// ── Period toggle ──────────────────────────────────────────────────────────
+
+document.querySelectorAll('.period-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        currentPeriod = this.dataset.period;
+        renderOverTime(currentPeriod);
+        // Re-fetch year-scoped charts when period changes
+        if (latestYear) {
+            renderByRanch(latestYear);
+            renderCategoryBreakdown(latestYear);
+            renderMovementSummary(latestYear);
+        }
+    });
+});
+
+// ── Initial load ───────────────────────────────────────────────────────────
+
+renderOverTime('yearly')
+    .then(data => {
+        latestYear = extractLatestYear(data.labels);
+        renderByRanch(latestYear);
+        renderCategoryBreakdown(latestYear);
+        renderMovementSummary(latestYear);
+    });
+</script>
+{% endblock %}

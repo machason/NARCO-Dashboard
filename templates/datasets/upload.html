@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Data{% endblock %}
+{% block page_title %}Upload Data{% endblock %}
+{% block page_sub %}Upload a file to {{ department.name }} / {{ category.name }}{% endblock %}
+
+{% block content %}
+
+<div class="panel" style="max-width:540px;">
+  <div class="panel-head">
+    <h2>Upload a file</h2>
+    <span class="meta">Select file type</span>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" action="{% url 'dashboard:upload' department.slug category.slug %}">
+    {% csrf_token %}
+    
+    <div class="form-group">
+      <label for="fileInput" class="form-label">File</label>
+      <input type="file" name="file" id="fileInput" class="form-input" accept=".csv,.xlsx" required>
+    </div>
+    
+    <button type="submit" class="btn-gold" style="margin-top:16px;">Upload &amp; ingest</button>
+  </form>
+</div>
+
+<div class="panel" style="max-width:540px; margin-top:20px;">
+  <div class="panel-head">
+    <h2>Available file types</h2>
+  </div>
+  {% for schema in schemas %}
+  <div style="margin-bottom:14px; padding:10px; background:var(--bg_raised); border-radius:6px;">
+    <div style="font-weight:600; margin-bottom:4px;">{{ schema.name }}</div>
+    <div style="font-size:11.5px; color:var(--text_faint);">Columns: {{ schema.expected_columns.keys|join:", " }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

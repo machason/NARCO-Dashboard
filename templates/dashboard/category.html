@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ category.name }} — {{ department.name }}{% endblock %}
+{% block page_title %}{{ category.name }}{% endblock %}
+{% block page_sub %}{{ department.name }}{% endblock %}
+
+{% block content %}
+
+<div class="tabs">
+    <a class="tab active" href="{% url 'dashboard:category_dashboard' department.slug category.slug %}">Overview</a>
+    <a class="tab" href="{% url 'dashboard:analytics' department.slug category.slug %}">Analytics</a>
+    <a class="tab" href="{% url 'dashboard:forecast' department.slug category.slug %}">Forecasts</a>
+    <a class="tab" href="{% url 'dashboard:upload' department.slug category.slug %}">Uploads</a>
+</div>
+
+<div class="kpi-row">
+    <div class="kpi">
+        <div class="kpi-label">Total Records</div>
+        <div class="kpi-value">{{ total_records|default:"0" }}</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Total Uploads</div>
+        <div class="kpi-value">{{ total_uploads|default:"0" }}</div>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Schemas</div>
+        <div class="kpi-value">{{ category.schemas.count }}</div>
+    </div>
+</div>
+
+{% if recent_uploads %}
+<div class="panel">
+    <div class="panel-head">
+        <h2>Recent Uploads</h2>
+        <a href="{% url 'dashboard:upload' department.slug category.slug %}" class="btn-gold">+ New upload</a>
+    </div>
+    <table>
+        <thead><tr><th>File</th><th>Status</th><th>Uploaded by</th><th>Date</th></tr></thead>
+        <tbody>
+            {% for u in recent_uploads %}
+            <tr>
+                <td>{{ u.file.name|cut:"uploads/" }}</td>
+                <td><span class="status-chip status-{{ u.status }}">{{ u.get_status_display }}</span></td>
+                <td>{{ u.uploaded_by.get_full_name|default:u.uploaded_by.username|default:"—" }}</td>
+                <td>{{ u.uploaded_at|date:"M j, Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="panel">
+    <div class="panel-head">
+        <h2>No uploads yet</h2>
+        <a href="{% url 'dashboard:upload' department.slug category.slug %}" class="btn-gold">+ Upload first file</a>
+    </div>
+    <p style="color:var(--text-dim); margin:0;">Upload data files to see analytics and forecasts for this category.</p>
+</div>
+{% endif %}
+
+{% endblock %}

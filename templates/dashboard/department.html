@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ department.name }}{% endblock %}
+{% block page_title %}{{ department.name }}{% endblock %}
+{% block page_sub %}Categories{% endblock %}
+
+{% block content %}
+
+  {% if categories %}
+  <div class="grid halves">
+    {% for cat in categories %}
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ cat.name }}</h2>
+        <span class="meta">{{ cat.records.count }} records</span>
+      </div>
+      {% if cat.description %}<p style="color:var(--text-dim);margin:0 0 14px;font-size:13px;">{{ cat.description }}</p>{% endif %}
+      <a class="btn-gold" href="{% url 'dashboard:category_dashboard' department.slug cat.slug %}">Open</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel" style="text-align:center;padding:60px 20px;">
+    <p style="color:var(--text-dim);">No categories found. Create one in the <a href="{% url 'admin:departments_category_add' %}" style="color:var(--gold);">admin panel</a>.</p>
+  </div>
+  {% endif %}
+
+{% endblock %}

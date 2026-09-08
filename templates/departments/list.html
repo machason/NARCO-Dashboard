@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ department.name }}{% endblock %}
+{% block page_title %}{{ department.name }}{% endblock %}
+{% block page_sub %}Departments{% endblock %}
+
+{% block content %}
+
+  {% if departments %}
+  <div class="grid halves">
+    {% for dept in departments %}
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{{ dept.name }}</h2>
+        <span class="meta">{{ dept.memberships.count }} member{{ dept.memberships.count|pluralize }}</span>
+      </div>
+      {% if dept.description %}<p style="color:var(--text-dim);margin:0 0 14px;font-size:13px;">{{ dept.description }}</p>{% endif %}
+      <a class="btn-gold" href="{% url 'departments:department_dashboard' dept.slug %}">Open dashboard</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel" style="text-align:center;padding:60px 20px;">
+    <p style="color:var(--text-dim);">No departments found. Create one in the <a href="/admin/" style="color:var(--gold);">admin panel</a>.</p>
+  </div>
+  {% endif %}
+
+{% endblock %}

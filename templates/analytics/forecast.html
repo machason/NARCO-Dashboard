@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Forecasts — {{ department.name }}{% endblock %}
+{% block page_title %}Forecasts{% endblock %}
+{% block page_sub %}{{ department.name }} · Livestock{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-sep">/</span>Forecasts{% endblock %}
+
+{% block content %}
+
+<div class="panel">
+    <div class="panel-head">
+        <h2>Cattle Population Forecast</h2>
+        <span class="meta">Linear regression based on historical data</span>
+    </div>
+    <canvas id="forecastChart" height="250"></canvas>
+</div>
+
+<div class="grid halves">
+    <div class="panel">
+        <div class="panel-head">
+            <h2>Forecast Details</h2>
+        </div>
+        <div id="forecast-details">
+            <div class="stat-row"><span>Loading...</span></div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-head">
+            <h2>Trend Analysis</h2>
+        </div>
+        <div id="trend-analysis">
+            <div class="stat-row"><span>Loading...</span></div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.color = '#9CA89A';
+Chart.defaults.font.family = "Inter";
+Chart.defaults.font.size = 12;
+const GOLD = '#D9A441';
+const departmentSlug = '{{ department.slug }}';
+const categorySlug = '{{ category.slug }}';
+
+fetch('/analytics/forecast/' + departmentSlug + '/' + categorySlug + '/?years=3')
+    .then(r => r.json())
+    .then(data => {
+        const historicalLabels = data.historical.map(h => h[0]);
+        const historicalValues = data.historical.map(h => h[1]);
+        const forecastLabels = data.forecast.map(f => f[0]);
+        const forecastValues = data.forecast.map(f => f[1]);
+
+        // Create combined dataset
+        const allLabels = [...historicalLabels, ...forecastLabels];
+        const historicalData = [...historicalValues, ...Array(forecastValues.length).fill(null)];
+        const forecastData = [...Array(historicalValues.length - 1).fill(null), historicalValues[historicalValues.length - 1], ...forecastValues];
+
+        new Chart(document.getElementById('forecastChart'), {
+            type: 'line',
+            data: {
+                labels: allLabels,
+                datasets: [
+                    {
+                        label: 'Historical',
+                        data: historicalData,
+                        borderColor: GOLD,
+                        backgroundColor: 'rgba(217,164,65,0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2,
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'Forecast',
+                        data: forecastData,
+                        borderColor: '#6E93A1',
+                        backgroundColor: 'rgba(110,147,161,0.1)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 4,
+                        pointBackgroundColor: '#6E93A1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { 
+                    legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }
+                },
+                scales: {
+                    x: { grid: { display: false }, border: { color: 'rgba(237,230,214,0.12)' } },
+                    y: { grid: { color: 'rgba(237,230,214,0.06)' }, border: { display: false } }
+                }
+            }
+        });
+
+        // Populate forecast details
+        const detailsHtml = data.forecast.map(f => 
+            '<div class="stat-row"><span>' + f[0] + '</span><strong>' + f[1].toLocaleString() + ' head</strong></div>'
+        ).join('');
+        document.getElementById('forecast-details').innerHTML = detailsHtml || '<div class="stat-row"><span>No forecast available</span></div>';
+
+        // Populate trend analysis
+        const slopeText = data.slope > 0 ? '+' + data.slope.toLocaleString() + ' head/year' : data.slope.toLocaleString() + ' head/year';
+        const trendColor = data.trend === 'up' ? '#D9A441' : data.trend === 'down' ? '#B5613C' : '#6E93A1';
+        document.getElementById('trend-analysis').innerHTML = 
+            '<div class="stat-row"><span>Trend</span><strong style="color:' + trendColor + ';">' + data.trend.toUpperCase() + '</strong></div>' +
+            '<div class="stat-row"><span>Annual Change</span><strong>' + slopeText + '</strong></div>' +
+            '<div class="stat-row"><span>R-squared</span><strong>' + data.r_squared + '</strong></div>' +
+            '<div class="stat-row"><span>Historical Years</span><strong>' + data.historical.length + '</strong></div>' +
+            '<div class="stat-row"><span>Forecast Years</span><strong>' + data.forecast.length + '</strong></div>';
+    });
+</script>
+{% endblock %}

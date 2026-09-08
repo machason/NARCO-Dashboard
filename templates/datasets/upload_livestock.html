@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Livestock Data{% endblock %}
+{% block page_title %}Upload Livestock Data{% endblock %}
+{% block page_sub %}Excel files from the CATTLE series{% endblock %}
+
+{% block content %}
+
+<div class="panel" style="max-width:540px;">
+  <div class="panel-head">
+    <h2>Upload livestock Excel file</h2>
+    <span class="meta">.xlsx with ranch sheets</span>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" action="{% url 'datasets:upload_livestock' department.slug %}">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="fileInput" class="form-label">File</label>
+      <input type="file" name="file" id="fileInput" class="form-input" accept=".xlsx" required>
+    </div>
+    <button type="submit" class="btn-gold" style="margin-top:16px;">Upload &amp; parse</button>
+  </form>
+</div>
+
+{% endblock %}
