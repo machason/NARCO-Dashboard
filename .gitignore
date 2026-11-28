@@ -1,0 +1,71 @@
+# Environment
+.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+dist/
+build/
+
+# Byte-compiled / optimized
+.pyc
+.pyo
+.pyw
+$py.class
+
+# Distribution / packaging
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv
+venv
+env
+.env
+
+# Django
+__pycache__/
+*.py[cod]
+local_settings.py
+db.sqlite3
+media/uploads/*  # data files; keep .env.example instead
+media/uploads
+media/media
+staticfiles/
+
+# Logs
+*.log
+promtail/
+
+# OS / editor
+.DS_Store
+*.swp
+.*.swp
+*~
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+pdfium/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# SSH
+.ssh/id_*
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
