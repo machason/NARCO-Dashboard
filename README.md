@@ -39,33 +39,24 @@ through a Django REST API with role-scoped dashboards.
    pip install -r requirements.txt
    ```
 
-3. Create a PostgreSQL database and user. Preserve this in
-   `.env.example` (copied to `.env`) — never commit credentials.
-
-   ```bash
-   createdb narco
-   psql -c "CREATE USER narco_user WITH PASSWORD 'change-me';"
-   psql -c "GRANT ALL PRIVILEGES ON DATABASE narco TO narco_user;"
-   ```
-
-4. Copy the example env file and edit the values.
+3. Choose a database. The project defaults to SQLite so it runs
+   without PostgreSQL anywhere; switch to PostgreSQL by setting
+   `DB_ENGINE=django.db.backends.postgresql` and the `DB_*` values
+   from your working environment. `settings.py` shows the shape.
 
    ```bash
    cp .env.example .env
-   # edit .env (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT)
+   # edit .env (DB_ENGINE, DB_NAME, DB_USER, DB_PASSWORD, DB_HOST,
+   # DB_PORT, SECRET_KEY, DEBUG)
    ```
 
-5. Run migrations.
+4. Run migrations.
 
    ```bash
    python manage.py migrate
    ```
 
-6. (Optional) Register the apps in the Django admin and seed
-   `departments.Department` / `departments.Category` from your own
-   reference data, or copy the seed from your working environment.
-
-7. Run the dev server.
+5. Run the dev server.
 
    ```bash
    python manage.py runserver
